@@ -1,0 +1,35 @@
+{
+  "id": "go",
+  "label": "Go",
+  "description": "Go module with a command, an internal package and a test",
+  "kind": "project",
+  "requires": ["go"],
+  "variables": [
+    {
+      "name": "modulePath",
+      "message": "Go module path (for example github.com/you/__NAME__)",
+      "default": "__NAME__",
+      "pattern": "[A-Za-z0-9][A-Za-z0-9._~/-]*"
+    }
+  ],
+  "generate": [
+    ["go", "mod", "init", "__VAR_MODULE_PATH__"]
+  ],
+  "postCreate": [
+    ["go", "mod", "tidy"]
+  ],
+  "monorepo": {
+    "member": "./__DIR__",
+    "postCreate": [
+      ["go", "work", "init", "__MEMBERS__"]
+    ],
+    "make": {
+      "install": ["go work sync"]
+    },
+    "makeEachMember": {
+      "test": ["go test ./__DIR__/..."],
+      "build": ["go build ./__DIR__/..."]
+    }
+  },
+  "nextSteps": ["go test ./...", "go run ./cmd/__NAME__"]
+}

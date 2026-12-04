@@ -1,0 +1,21 @@
+{
+  "id": "node",
+  "label": "Node.js base",
+  "description": "Shared base for Node.js modules: npm workspaces in a monorepo",
+  "kind": "project",
+  "abstract": true,
+  "requires": ["node", "npm"],
+  "monorepo": {
+    "member": "\"__DIR__\"",
+    "separator": ",\n    ",
+    "removeFromMembers": ["node_modules", "package-lock.json"],
+    "postCreate": [
+      ["npm", "install"]
+    ],
+    "make": {
+      "install": ["npm install"],
+      "test": ["npm test --workspaces --if-present"],
+      "build": ["npm run build --workspaces --if-present"]
+    }
+  }
+}

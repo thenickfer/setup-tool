@@ -1,0 +1,23 @@
+{
+  "id": "nestjs",
+  "label": "NestJS",
+  "description": "NestJS API from the Nest CLI, with tests",
+  "kind": "project",
+  "extends": "node",
+  "requires": ["npx"],
+  "variables": [
+    {
+      "name": "language",
+      "message": "Language",
+      "default": "ts",
+      "choices": [
+        { "label": "TypeScript", "value": "ts" },
+        { "label": "JavaScript", "value": "js" }
+      ]
+    }
+  ],
+  "generate": [
+    ["npx", "--yes", "@nestjs/cli@latest", "new", "__NAME__", "--directory", ".", "--skip-git", "--package-manager", "npm", "--language", "__VAR_LANGUAGE__", "--no-interactive", "--no-observe", "--skip-skills"]
+  ],
+  "nextSteps": ["npm run start:dev", "npm test"]
+}

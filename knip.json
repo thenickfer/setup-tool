@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "scripts/*.ts",
+    "test/**/*.test.ts"
+  ],
+  "project": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "test/**/*.ts"
+  ],
+  "ignore": [
+    "test/fixtures/**"
+  ],
+  "ignoreDependencies": [
+    "@oxc-parser/binding-wasm32-wasi"
+  ]
+}

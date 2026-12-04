@@ -1,0 +1,11 @@
+{
+  "id": "fastapi",
+  "label": "FastAPI",
+  "description": "Python API with a health endpoint",
+  "kind": "project",
+  "extends": "python",
+  "postCreate": [
+    ["uv", "add", "fastapi[standard]"]
+  ],
+  "nextSteps": ["uv run fastapi dev src/__SNAKE_NAME__/main.py"]
+}

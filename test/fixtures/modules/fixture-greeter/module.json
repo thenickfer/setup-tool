@@ -1,0 +1,10 @@
+{
+  "id": "fixture-greeter",
+  "label": "Fixture greeter",
+  "description": "Test-only module loaded through --modules",
+  "kind": "project",
+  "requires": ["node"],
+  "variables": [{ "name": "greeting", "message": "Greeting", "default": "hello" }],
+  "postCreate": [["node", "-e", "require('node:fs').writeFileSync('post-create.txt', '__VAR_GREETING__ __NAME__')"]],
+  "nextSteps": ["cat docs/greeting.txt"]
+}

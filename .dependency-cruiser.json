@@ -1,0 +1,75 @@
+{
+  "forbidden": [
+    {
+      "name": "no-circular",
+      "severity": "error",
+      "from": {},
+      "to": {
+        "circular": true
+      }
+    },
+    {
+      "name": "no-orphans",
+      "severity": "error",
+      "from": {
+        "orphan": true,
+        "path": "^src/",
+        "pathNot": "^src/cli\\.ts$"
+      },
+      "to": {}
+    },
+    {
+      "name": "no-deep-relative-into-other-layer",
+      "severity": "error",
+      "from": {
+        "path": "^src/(core|ui)/"
+      },
+      "to": {
+        "path": "^src/(core|ui)/",
+        "pathNot": "^src/$1/",
+        "dependencyTypes": [
+          "local"
+        ]
+      }
+    },
+    {
+      "name": "no-src-to-outside",
+      "severity": "error",
+      "from": {
+        "path": "^src/"
+      },
+      "to": {
+        "path": "^(scripts|test|modules)/"
+      }
+    },
+    {
+      "name": "not-to-unresolvable",
+      "severity": "error",
+      "from": {},
+      "to": {
+        "couldNotResolve": true,
+        "dependencyTypesNot": [
+          "type-only"
+        ]
+      }
+    }
+  ],
+  "options": {
+    "doNotFollow": {
+      "path": "node_modules"
+    },
+    "exclude": {
+      "path": "^(test/fixtures|modules|dist)/"
+    },
+    "tsConfig": {
+      "fileName": "tsconfig.json"
+    },
+    "tsPreCompilationDeps": true,
+    "enhancedResolveOptions": {
+      "extensions": [
+        ".ts",
+        ".js"
+      ]
+    }
+  }
+}

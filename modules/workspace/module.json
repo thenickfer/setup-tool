@@ -1,0 +1,11 @@
+{
+  "id": "workspace",
+  "label": "Workspace",
+  "description": "Monorepo root with a Makefile, README, .editorconfig and .gitignore",
+  "kind": "workspace",
+  "locations": [
+    { "path": "apps", "description": "applications and services" },
+    { "path": "pkg", "description": "shared libraries and packages" }
+  ],
+  "nextSteps": ["make install", "make test"]
+}

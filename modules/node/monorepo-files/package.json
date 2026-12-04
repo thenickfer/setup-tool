@@ -1,0 +1,11 @@
+{
+  "name": "__NAME__",
+  "private": true,
+  "workspaces": [
+    __MEMBERS__
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

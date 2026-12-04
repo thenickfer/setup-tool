@@ -1,0 +1,28 @@
+{
+  "id": "react-vite",
+  "label": "React (Vite)",
+  "description": "React single-page app from create-vite, with Vitest",
+  "kind": "project",
+  "extends": "node",
+  "requires": ["npx"],
+  "variables": [
+    {
+      "name": "language",
+      "message": "Language",
+      "default": "ts",
+      "choices": [
+        { "label": "TypeScript", "value": "ts", "vars": { "template": "react-ts", "ext": "tsx" } },
+        { "label": "JavaScript", "value": "js", "vars": { "template": "react", "ext": "jsx" } }
+      ]
+    }
+  ],
+  "generate": [
+    ["npx", "--yes", "create-vite@latest", ".", "--template", "__VAR_TEMPLATE__", "--no-interactive", "--no-immediate"]
+  ],
+  "postCreate": [
+    ["npm", "pkg", "set", "name=__NAME__", "scripts.test=vitest run"],
+    ["npm", "install"],
+    ["npm", "install", "--save-dev", "vitest"]
+  ],
+  "nextSteps": ["npm run dev", "npm test"]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "node-ts",
+  "label": "Node.js (TypeScript)",
+  "description": "Bare TypeScript package with node:test",
+  "kind": "project",
+  "extends": "node",
+  "postCreate": [
+    ["npm", "install", "--save-dev", "typescript", "@types/node"]
+  ],
+  "nextSteps": ["npm test", "npm run build"]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "node-js",
+  "label": "Node.js (JavaScript)",
+  "description": "Bare JavaScript package with node:test",
+  "kind": "project",
+  "extends": "node",
+  "postCreate": [
+    ["npm", "install"]
+  ],
+  "nextSteps": ["npm test"]
+}

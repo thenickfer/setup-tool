@@ -1,0 +1,12 @@
+pre-commit:
+  commands:
+    lint:
+      glob: "*.{ts,js,mjs,cjs}"
+      exclude:
+        - "modules/**"
+        - "test/fixtures/**"
+      run: npx eslint --max-warnings 0 {staged_files}
+pre-push:
+  commands:
+    check:
+      run: npm run check

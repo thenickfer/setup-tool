@@ -1,0 +1,1 @@
+__VAR_GREETING__ from __NAME__

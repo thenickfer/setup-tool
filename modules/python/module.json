@@ -1,0 +1,34 @@
+{
+  "id": "python",
+  "label": "Python",
+  "description": "Python package managed by uv, src layout, pytest",
+  "kind": "project",
+  "requires": ["uv"],
+  "generate": [
+    ["uv", "init", "--lib", "--name", "__NAME__", "--vcs", "none", "--no-readme", "--no-workspace", "."]
+  ],
+  "postCreate": [
+    ["uv", "venv", "--relocatable", "--quiet"],
+    ["uv", "add", "--dev", "pytest"]
+  ],
+  "afterMove": [
+    ["uv", "sync", "--all-packages"]
+  ],
+  "monorepo": {
+    "member": "\"__DIR__\"",
+    "separator": ",\n    ",
+    "removeFromMembers": [".venv", "uv.lock"],
+    "postCreate": [
+      ["uv", "venv", "--relocatable", "--quiet"],
+      ["uv", "sync", "--all-packages"]
+    ],
+    "make": {
+      "install": ["uv sync --all-packages"],
+      "build": ["uv build --all-packages"]
+    },
+    "makeEachMember": {
+      "test": ["uv run --directory __DIR__ pytest"]
+    }
+  },
+  "nextSteps": ["uv run pytest"]
+}
