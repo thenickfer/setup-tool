@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/thenickfer/setup-tool/compare/v0.1.1...v0.1.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* frame-shrink crash on empty/invalid text ([829d7b0](https://github.com/thenickfer/setup-tool/commit/829d7b00d252018b581b58f26d10ceab9a244dec09ce42c6950615f0f278d3bd))
+* retry on input error ([829d7b0](https://github.com/thenickfer/setup-tool/commit/829d7b00d252018b581b58f26d10ceab9a244dec09ce42c6950615f0f278d3bd))
+
 ## [0.1.1](https://github.com/thenickfer/setup-tool/compare/v0.1.0...v0.1.1) (2026-12-07)
 
 
