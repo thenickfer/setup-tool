@@ -20,7 +20,7 @@
     ["npx", "--yes", "create-vite@latest", ".", "--template", "__VAR_TEMPLATE__", "--no-interactive", "--no-immediate"]
   ],
   "postCreate": [
-    ["npm", "pkg", "set", "name=__NAME__", "scripts.test=vitest run"],
+    ["npm", "pkg", "set", "name=__NAME__", "version=0.1.0", "scripts.test=vitest run"],
     ["npm", "install"],
     ["npm", "install", "--save-dev", "vitest"]
   ],

@@ -10,6 +10,7 @@ import {
   type ModuleManifest,
   type ModuleVariable,
   type MonorepoIntegration,
+  type ReleaseConfig
 } from "../schema.js";
 import { SetupError } from "./errors.js";
 
@@ -38,6 +39,7 @@ export interface ResolvedModule {
   readonly nextSteps: readonly string[];
   readonly locations: readonly ModuleLocation[];
   readonly monorepo: ResolvedMonorepo | undefined;
+  readonly release: ReleaseConfig | undefined;
 }
 
 export type Registry = ReadonlyMap<string, ResolvedModule>;
@@ -137,6 +139,7 @@ const resolveModule = (id: string, modules: ReadonlyMap<string, LoadedModule>): 
     nextSteps: chain.flatMap((loaded) => loaded.manifest.nextSteps),
     locations: nearest(chain, (loaded) => (loaded.manifest.locations.length > 0 ? loaded.manifest.locations : undefined)) ?? [],
     monorepo: resolveMonorepo(chain),
+    release: nearest(chain, (loaded) => loaded.manifest.release),
   };
 };
 

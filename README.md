@@ -165,6 +165,7 @@ modules/
 | `nextSteps` | Lines shown in the final summary |
 | `locations` | Workspaces only: default folders offered for new projects, each `{ "path", "description" }` |
 | `monorepo` | Projects only: how the project joins a monorepo root (see below) |
+| `release` | Projects only: `{ "type", "version" }` added to the root `release-please-config.json`, `.release-please-manifest.json`, `CONTRIBUTING.md` and release workflows |
 
 Commands are argument arrays, run without a shell in the project folder. With
 `extends`, the order is: parent `generate`, parent files, child `generate`,
@@ -253,13 +254,10 @@ WebAssembly; the native build needs AVX2, which some CPUs lack.
 
 ## Publishing
 
-Publishing is manual:
+Releases are automated through Release Please and GitHub Actions (see `CONTRIBUTING.md`):
 
-```sh
-npm login
-npm version patch          # or minor / major
-npm publish --access public
-```
+1. Push or squash-merge Conventional Commits into `dev`; `.github/workflows/create-dev-pr.yml` opens or updates the release PR targeting `main`.
+2. Merge the release PR into `main`; `.github/workflows/release.yml` tags the release, syncs `main` back into `dev`, and runs `npm publish --access public --provenance` via npm Trusted Publishing (OIDC).
 
 `prepublishOnly` runs `npm run check` and `npm run test:integration`, which
 builds `dist/` first. The package contains only `dist/` and `modules/`, and it

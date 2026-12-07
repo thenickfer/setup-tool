@@ -1,0 +1,28 @@
+name: create-dev-pr
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  create-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Open release PR
+        id: release
+        uses: thenickfer/release-action/open-pr@v1.2.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          source-branch: dev
+          release-branch: main

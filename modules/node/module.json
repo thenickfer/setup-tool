@@ -17,5 +17,9 @@
       "test": ["npm test --workspaces --if-present"],
       "build": ["npm run build --workspaces --if-present"]
     }
+  },
+  "release": {
+    "type": "node",
+    "version": "0.1.0"
   }
 }

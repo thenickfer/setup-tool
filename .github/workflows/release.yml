@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.release.outputs.released }}
+      tags: ${{ steps.release.outputs.tags }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_SSH_PRIVATE_KEY }}
+
+      - name: Create release
+        id: release
+        uses: thenickfer/release-action/create-release@v1.2.0
+        with:
+          token: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+          release-branch: main
+
+      - name: Update major tag
+        if: ${{ steps.release.outputs.released == 'true' }}
+        env:
+          TAGS: ${{ steps.release.outputs.tags }}
+        run: |
+          TAG="${TAGS%%,*}"
+          MAJOR="${TAG%%.*}"
+
+          git tag -f "$MAJOR" "$TAG"
+          git push origin "$MAJOR" --force
+
+  sync:
+    runs-on: ubuntu-latest
+    needs: release
+    if: ${{ needs.release.outputs.released == 'true' }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Merge main into dev
+        run: |
+          git fetch origin main dev
+          git checkout dev
+          git merge origin/main --no-edit
+
+      - name: Push changes
+        run: git push origin dev
+
+  publish:
+    runs-on: ubuntu-latest
+    needs: release
+    if: ${{ needs.release.outputs.released == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: "npm"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Publish to npm
+        run: npm publish --access public --provenance

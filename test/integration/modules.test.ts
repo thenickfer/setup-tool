@@ -41,11 +41,19 @@ const generate = async (name: string, config: TreeConfig): Promise<string> => {
   return target;
 };
 
+const releaseFiles = [
+  "release-please-config.json",
+  ".release-please-manifest.json",
+  "CONTRIBUTING.md",
+  ".github/workflows/create-dev-pr.yml",
+  ".github/workflows/release.yml",
+];
+
 describe.each(cases)("module $name", ({ name, config, checks, files }) => {
   it("generates a repository whose tests and build pass", async () => {
     const target = await generate(name, config);
     expect(existsSync(join(target, ".git"))).toBe(true);
-    for (const file of ["README.md", ...files]) expect(existsSync(join(target, file)), file).toBe(true);
+    for (const file of ["README.md", ...releaseFiles, ...files]) expect(existsSync(join(target, file)), file).toBe(true);
     for (const [command, args] of checks) run(command, args, target);
   });
 });
@@ -65,7 +73,7 @@ describe("nested monorepo", () => {
       ],
     });
     expect(existsSync(join(target, ".git"))).toBe(true);
-    for (const file of ["Makefile", "package.json", "package-lock.json", "go.work", "pyproject.toml", "uv.lock"]) {
+    for (const file of ["Makefile", "package.json", "package-lock.json", "go.work", "pyproject.toml", "uv.lock", ...releaseFiles]) {
       expect(existsSync(join(target, file)), file).toBe(true);
     }
     for (const child of ["apps/api", "apps/service", "apps/web", "pkg/greet", "tools", "tools/scripts"]) {

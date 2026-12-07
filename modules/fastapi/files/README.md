@@ -1,5 +1,7 @@
 # __NAME__
 
+> This is an auto-generated README created by [`@thenickfer/setup-tool`](https://github.com/thenickfer/setup-tool) for LiS.
+
 A [FastAPI](https://fastapi.tiangolo.com/) service managed by
 [uv](https://docs.astral.sh/uv/).
 

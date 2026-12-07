@@ -19,5 +19,9 @@
   "generate": [
     ["npx", "--yes", "@nestjs/cli@latest", "new", "__NAME__", "--directory", ".", "--skip-git", "--package-manager", "npm", "--language", "__VAR_LANGUAGE__", "--no-interactive", "--no-observe", "--skip-skills"]
   ],
+  "release": {
+    "type": "node",
+    "version": "0.0.1"
+  },
   "nextSteps": ["npm run start:dev", "npm test"]
 }

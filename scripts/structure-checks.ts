@@ -12,9 +12,13 @@ const ROOT_ENTRIES = new Set([
   ".dependency-cruiser.json",
   ".editorconfig",
   ".git",
+  ".github",
   ".gitignore",
+  ".release-please-manifest.json",
   "AGENTS.md",
+  "CHANGELOG.md",
   "CLAUDE.md",
+  "CONTRIBUTING.md",
   "LICENSE",
   "README.md",
   "dist",
@@ -25,6 +29,7 @@ const ROOT_ENTRIES = new Set([
   "node_modules",
   "package-lock.json",
   "package.json",
+  "release-please-config.json",
   "scripts",
   "src",
   "test",
@@ -61,6 +66,18 @@ export const checkLayout = async (root: string): Promise<string[]> => {
   }
   for (const entry of await listDir(join(root, "src"))) {
     if (!SRC_ENTRIES.has(entry.name)) problems.push(`src/${entry.name}: src holds only cli.ts, schema.ts, core/ and ui/`);
+  }
+  for (const entry of await listDir(join(root, ".github"))) {
+    if (!entry.isDirectory() || entry.name !== "workflows") {
+      problems.push(`.github/${entry.name}: .github holds only workflows/`);
+    }
+  }
+  for (const entry of await listDir(join(root, ".github", "workflows"))) {
+    if (!entry.isFile() || !entry.name.endsWith(".yml")) {
+      problems.push(`.github/workflows/${entry.name}: only .yml files belong here`);
+    } else if (!isKebabName(entry.name)) {
+      problems.push(`.github/workflows/${entry.name}: names must be kebab-case`);
+    }
   }
   for (const folder of FLAT_TS_FOLDERS) {
     for (const entry of await listDir(join(root, folder))) {

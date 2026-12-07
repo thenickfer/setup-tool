@@ -30,5 +30,9 @@
       "test": ["uv run --directory __DIR__ pytest"]
     }
   },
+  "release": {
+    "type": "python",
+    "version": "0.1.0"
+  },
   "nextSteps": ["uv run pytest"]
 }

@@ -31,5 +31,9 @@
       "build": ["go build ./__DIR__/..."]
     }
   },
+  "release": {
+    "type": "go",
+    "version": "0.1.0"
+  },
   "nextSteps": ["go test ./...", "go run ./cmd/__NAME__"]
 }
