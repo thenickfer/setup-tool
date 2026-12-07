@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/thenickfer/setup-tool/compare/v0.1.0...v0.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** include tags ([5459a07](https://github.com/thenickfer/setup-tool/commit/5459a0783296a49cdeee0feab4d306713e39eee7dcdfd820e04ab331600f0fed))
+
 ## 0.1.0 (2026-12-07)
 
 
