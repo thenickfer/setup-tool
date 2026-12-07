@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3](https://github.com/thenickfer/setup-tool/compare/v0.1.2...v0.1.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* isolated verify job from publish ([a6666ff](https://github.com/thenickfer/setup-tool/commit/a6666ff1865acd9b4c2da69d76f2b2a4ba208979cfa3d56e750e521f328bbf6e))
+* rendered template path validation & target containment ([a6666ff](https://github.com/thenickfer/setup-tool/commit/a6666ff1865acd9b4c2da69d76f2b2a4ba208979cfa3d56e750e521f328bbf6e))
+
 ## [0.1.2](https://github.com/thenickfer/setup-tool/compare/v0.1.1...v0.1.2) (2026-12-07)
 
 
