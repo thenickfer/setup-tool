@@ -8,11 +8,14 @@ permissions:
   contents: write
   pull-requests: write
 
+env:
+  GIT_DEFAULT_HASH: sha256
+
 jobs:
   create-pr:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
