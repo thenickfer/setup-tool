@@ -1,5 +1,5 @@
-import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, rename, rm, stat } from "node:fs/promises";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { CommandError, SetupError } from "./errors.js";
 import { hasGitFolder, initRepository, isInsideWorkTree } from "./git.js";
@@ -25,14 +25,34 @@ export interface BuildReporter {
 const nodeDir = (root: string, node: PlanNode): string =>
   node.path === "." ? root : join(root, ...node.path.split("/"));
 
-/** Fails unless the target is missing, empty, or contains only .git. */
-export const checkTarget = async (target: string): Promise<void> => {
-  if (!existsSync(target)) return;
-  if (!(await stat(target)).isDirectory()) throw new SetupError(`Target ${target} exists and is not a folder`);
-  const others = (await readdir(target)).filter((entry) => entry !== ".git");
-  if (others.length > 0) {
-    throw new SetupError(`Target ${target} is not empty`, [`Found: ${others.slice(0, 5).join(", ")}`]);
+const targetDetails = (target: string): { message: string; details: string[] } | undefined => {
+  let info;
+  try {
+    if (!existsSync(target)) return undefined;
+    info = statSync(target);
+  } catch (error) {
+    return { message: `Cannot use target ${target}`, details: [error instanceof Error ? error.message : String(error)] };
   }
+  if (!info.isDirectory()) return { message: `Target ${target} exists and is not a folder`, details: [] };
+  const others = readdirSync(target).filter((entry) => entry !== ".git");
+  if (others.length > 0) {
+    return { message: `Target ${target} is not empty`, details: [`Found: ${others.slice(0, 5).join(", ")}`] };
+  }
+  return undefined;
+};
+
+/** Returns a single-line problem description unless the target is missing, empty, or contains only .git. */
+export const validateTarget = (target: string): string | undefined => {
+  const problem = targetDetails(target);
+  if (problem === undefined) return undefined;
+  return problem.details.length > 0 ? `${problem.message} (${problem.details.join("; ")})` : problem.message;
+};
+
+/** Fails unless the target is missing, empty, or contains only .git. */
+export const checkTarget = (target: string): Promise<void> => {
+  const problem = targetDetails(target);
+  if (problem !== undefined) return Promise.reject(new SetupError(problem.message, problem.details));
+  return Promise.resolve();
 };
 
 const describeCommand = (step: CommandStep): string => `${step.node.path}: ${formatCommand(step.command)}`;
