@@ -18,6 +18,7 @@ jobs:
     outputs:
       released: ${{ steps.release.outputs.released }}
       tags: ${{ steps.release.outputs.tags }}
+      tag: ${{ steps.major-tag.outputs.tag }}
 
     steps:
       - uses: actions/checkout@v6
@@ -33,6 +34,7 @@ jobs:
           release-branch: main
 
       - name: Update major tag
+        id: major-tag
         if: ${{ steps.release.outputs.released == 'true' }}
         env:
           TAGS: ${{ steps.release.outputs.tags }}
@@ -42,6 +44,7 @@ jobs:
 
           git tag -f "$MAJOR" "$TAG"
           git push origin "$MAJOR" --force
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   sync:
     runs-on: ubuntu-latest
@@ -79,6 +82,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release.outputs.tag }}
 
       - uses: actions/setup-node@v4
         with:
