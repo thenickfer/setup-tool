@@ -3,6 +3,7 @@ import { SetupError } from "./errors.js";
 import { applyPlaceholders, makeTargetPlaceholderKey } from "./placeholders.js";
 import { flattenPlan, type PlanNode } from "./plan.js";
 import type { ResolvedMonorepo } from "./registry.js";
+import { buildReleaseFiles } from "./release.js";
 import { collectFiles, type FileEntry } from "./render.js";
 import { renderCommand } from "./run.js";
 
@@ -157,13 +158,20 @@ const monorepoSteps = async (root: PlanNode): Promise<BuildStep[]> => {
 
 const moduleIndexes = (node: PlanNode): number[] => node.module.chain.map((_, index) => index);
 
+const releaseSteps = (root: PlanNode): FilesStep[] => {
+  const entries = buildReleaseFiles(root);
+  return entries.length === 0
+    ? []
+    : [{ kind: "files", node: root, moduleId: root.module.id, entries }];
+};
+
 const nodeSteps = async (node: PlanNode, isRoot: boolean): Promise<BuildStep[]> => {
   const steps: BuildStep[] = [];
   for (const index of moduleIndexes(node)) {
     steps.push(...commandSteps(node, "generate", index), ...(await filesStep(node, index)));
   }
   for (const child of node.children) steps.push(...(await nodeSteps(child, false)));
-  if (isRoot) steps.push(...(await monorepoSteps(node)));
+  if (isRoot) steps.push(...(await monorepoSteps(node)), ...releaseSteps(node));
   for (const index of moduleIndexes(node)) steps.push(...commandSteps(node, "postCreate", index));
   return steps;
 };

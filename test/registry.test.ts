@@ -29,18 +29,26 @@ describe("registry", () => {
     await expect(loadRegistry([dir])).rejects.toThrow(/cycle/);
   });
 
-  it("takes the nearest monorepo integration and locations, but not abstract", async () => {
+  it("takes the nearest monorepo integration, release and locations, but not abstract", async () => {
     const dir = await tempDir();
-    await writeModule(dir, { id: "base", abstract: true, monorepo: { member: "__DIR__" } });
+    await writeModule(dir, { id: "base", abstract: true, monorepo: { member: "__DIR__" }, release: { type: "node" } });
     await writeModule(dir, { id: "mid", extends: "base" });
-    await writeModule(dir, { id: "own", extends: "base", monorepo: { member: "./__DIR__" } });
+    await writeModule(dir, {
+      id: "own",
+      extends: "base",
+      monorepo: { member: "./__DIR__" },
+      release: { type: "node", version: "0.0.1" },
+    });
     await writeModule(dir, { id: "ws", kind: "workspace", locations: [{ path: "apps", description: "apps" }] });
     await writeModule(dir, { id: "ws2", kind: "workspace", extends: "ws" });
     const registry = await loadRegistry([dir]);
     expect(registry.get("base")?.abstract).toBe(true);
     expect(registry.get("mid")?.abstract).toBe(false);
     expect(registry.get("mid")?.monorepo?.owner).toBe("base");
+    expect(registry.get("mid")?.release).toEqual({ type: "node", version: "0.1.0" });
     expect(registry.get("own")?.monorepo).toMatchObject({ owner: "own", member: "./__DIR__", separator: "\n" });
+    expect(registry.get("own")?.release).toEqual({ type: "node", version: "0.0.1" });
+    expect(registry.get("ws2")?.release).toBeUndefined();
     expect(registry.get("ws2")?.locations.map((location) => location.path)).toEqual(["apps"]);
   });
 

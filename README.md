@@ -165,6 +165,7 @@ modules/
 | `nextSteps` | Lines shown in the final summary |
 | `locations` | Workspaces only: default folders offered for new projects, each `{ "path", "description" }` |
 | `monorepo` | Projects only: how the project joins a monorepo root (see below) |
+| `release` | Projects only: `{ "type", "version" }` added to the root `release-please-config.json`, `.release-please-manifest.json`, `CONTRIBUTING.md` and release workflows |
 
 Commands are argument arrays, run without a shell in the project folder. With
 `extends`, the order is: parent `generate`, parent files, child `generate`,

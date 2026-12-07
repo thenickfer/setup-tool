@@ -9,6 +9,12 @@ describe("module manifest schema", () => {
     expect(parsed.requires).toEqual([]);
     expect(parsed.generate).toEqual([]);
     expect(parsed.afterMove).toEqual([]);
+    expect(parsed.release).toBeUndefined();
+  });
+
+  it("fills the default release version when omitted", () => {
+    const parsed = moduleManifestSchema.parse({ ...valid, release: { type: "go" } });
+    expect(parsed.release).toEqual({ type: "go", version: "0.1.0" });
   });
 
   it.each([
@@ -21,6 +27,8 @@ describe("module manifest schema", () => {
     ["a parent path to remove from members", { ...valid, monorepo: { member: "x", removeFromMembers: ["../x"] } }],
     ["an absolute location", { ...valid, locations: [{ path: "/apps", description: "d" }] }],
     ["a monorepo section without member", { ...valid, monorepo: { postCreate: [] } }],
+    ["a release section without type", { ...valid, release: { version: "0.1.0" } }],
+    ["a release section with unknown fields", { ...valid, release: { type: "go", extra: true } }],
     ["a bad variable name", { ...valid, variables: [{ name: "Module-path", message: "m" }] }],
     ["an invalid pattern", { ...valid, variables: [{ name: "x", message: "m", pattern: "(" }] }],
     [

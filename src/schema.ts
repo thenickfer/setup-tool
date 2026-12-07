@@ -68,6 +68,11 @@ const variableSchema = z
     { error: "default must be the value of one of the choices" },
   );
 
+const releaseSchema = z.strictObject({
+  type: z.string().min(1),
+  version: z.string().min(1).default("0.1.0"),
+});
+
 export const moduleManifestSchema = z.strictObject({
   id: idSchema,
   label: z.string().min(1),
@@ -83,6 +88,7 @@ export const moduleManifestSchema = z.strictObject({
   nextSteps: z.array(z.string().min(1)).default([]),
   locations: z.array(locationSchema).default([]),
   monorepo: monorepoSchema.optional(),
+  release: releaseSchema.optional(),
 });
 
 const nodeFields = {
@@ -120,3 +126,4 @@ export type Command = ModuleManifest["generate"][number];
 export type ModuleLocation = ModuleManifest["locations"][number];
 export type MonorepoIntegration = NonNullable<ModuleManifest["monorepo"]>;
 export type TreeConfig = z.infer<typeof treeConfigSchema>;
+export type ReleaseConfig = NonNullable<ModuleManifest["release"]>;
