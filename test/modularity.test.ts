@@ -49,4 +49,17 @@ describe("modularity", () => {
       });
     expect(run).toThrow(/--config/);
   });
+
+  it("requires a non-empty target folder when --config is passed", async () => {
+    const dir = await tempDir();
+    const config = join(dir, "tree.json");
+    await writeFile(config, JSON.stringify({ module: "fixture-greeter" }));
+    const run = () =>
+      execFileSync(process.execPath, ["--import", "tsx", join(repo, "src", "cli.ts"), "", "--config", config], {
+        encoding: "utf8",
+        stdio: "pipe",
+        env: { ...process.env, NO_COLOR: "1" },
+      });
+    expect(run).toThrow(/Target folder is required/);
+  });
 });

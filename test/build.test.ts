@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildRepository, checkTarget, type BuildReporter } from "../src/core/build.js";
+import { buildRepository, checkTarget, validateTarget, type BuildReporter } from "../src/core/build.js";
 import { planTree } from "../src/core/plan.js";
 import { loadRegistry, type Registry } from "../src/core/registry.js";
 import type { TreeConfig } from "../src/schema.js";
@@ -113,6 +113,15 @@ describe("checkTarget", () => {
     const dir = await tempDir();
     await writeFile(join(dir, "file.txt"), "x");
     await expect(checkTarget(dir)).rejects.toThrow(/is not empty/);
+    expect(validateTarget(dir)).toMatch(/is not empty.*Found: file\.txt/);
+  });
+
+  it("refuses a path that exists as a file", async () => {
+    const dir = await tempDir();
+    const file = join(dir, "plain.txt");
+    await writeFile(file, "x");
+    await expect(checkTarget(file)).rejects.toThrow(/is not a folder/);
+    expect(validateTarget(file)).toMatch(/is not a folder/);
   });
 });
 

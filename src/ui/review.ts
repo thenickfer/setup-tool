@@ -58,6 +58,7 @@ export const review = async (
   root: ReviewNode,
   steps: readonly ReviewStep[],
   defaultSavePath: string,
+  validateSavePath?: (path: string, creating: boolean) => string | undefined,
 ): Promise<ReviewDecision> => {
   header("Review");
   printTree(root);
@@ -71,8 +72,16 @@ export const review = async (
     { value: "cancel", label: "Cancel", description: "change nothing" },
   ]);
   if (action === "cancel") return { create: false, savePath: undefined };
-  const savePath = action === "create" ? undefined : await text("Config file path", { defaultValue: defaultSavePath });
-  return { create: action !== "save", savePath };
+  const creating = action !== "save";
+  const savePath =
+    action === "create"
+      ? undefined
+      : await text("Config file path", {
+          defaultValue: defaultSavePath,
+          validate: (value) =>
+            value === "" ? "Enter a file path" : validateSavePath?.(value, creating),
+        });
+  return { create: creating, savePath };
 };
 
 /** Prints the final box and the next steps for each project. */

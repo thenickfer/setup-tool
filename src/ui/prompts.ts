@@ -1,3 +1,4 @@
+import type { Readable, Writable } from "node:stream";
 import { isCancel, MultiSelectPrompt, SelectPrompt, TextPrompt } from "@clack/core";
 import { theme } from "./theme.js";
 
@@ -84,23 +85,41 @@ export const checklist = async <T extends string>(
   return unwrap(await prompt.prompt()) as T[];
 };
 
-/** Free text input with an optional default and a validator returning an error message. */
-export const text = async (
-  message: string,
-  options: { defaultValue?: string | undefined; validate?: (value: string) => string | undefined } = {},
-): Promise<string> => {
-  const { defaultValue, validate } = options;
+const resolveText = (value: string | undefined, defaultValue: string | undefined): string => {
+  const trimmed = (value ?? "").trim();
+  return trimmed === "" ? (defaultValue ?? "") : trimmed;
+};
+
+export interface TextPromptOptions {
+  readonly defaultValue?: string | undefined;
+  readonly validate?: ((value: string) => string | undefined) | undefined;
+  readonly input?: Readable | undefined;
+  readonly output?: Writable | undefined;
+}
+
+/** Free text input with an optional default and an instant validator that retries on invalid input. */
+export const text = async (message: string, options: TextPromptOptions = {}): Promise<string> => {
+  const { defaultValue, validate, input, output } = options;
   const prompt = new TextPrompt({
     ...(defaultValue === undefined ? {} : { defaultValue, placeholder: defaultValue }),
-    validate: (value) => validate?.(value === undefined || value === "" ? (defaultValue ?? "") : value),
+    ...(input === undefined ? {} : { input }),
+    ...(output === undefined ? {} : { output }),
+    validate: (value) => validate?.(resolveText(value, defaultValue)),
     render() {
-      const done = settled(this.state, message, this.value ?? "");
+      const done = settled(this.state, message, resolveText(this.value, defaultValue));
       if (done !== undefined) return done;
       const suffix = defaultValue === undefined ? "" : theme.dim(` (${defaultValue})`);
-      const error = this.state === "error" ? `\n  ${theme.red(this.error)}` : "";
-      return `${question(message)}${suffix}\n  ${theme.cyan(theme.symbols.step)} ${this.userInputWithCursor}${error}`;
+      const status =
+        this.state === "error"
+          ? `  ${theme.red(this.error.replaceAll("\n", " "))}`
+          : theme.dim("  Enter confirm  Ctrl+C cancel");
+      return [
+        `${question(message)}${suffix}`,
+        `  ${theme.cyan(theme.symbols.step)} ${this.userInputWithCursor}`,
+        status,
+      ].join("\n");
     },
   });
   const value = unwrap<string>(await prompt.prompt());
-  return value === "" ? (defaultValue ?? "") : value;
+  return resolveText(value, defaultValue);
 };

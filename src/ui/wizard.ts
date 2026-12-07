@@ -34,8 +34,10 @@ interface DraftNode {
   children: DraftNode[];
 }
 
-const validateName = (value: string): string | undefined =>
-  NAME_PATTERN.test(value) ? undefined : "Use lowercase letters, digits and '-', starting with a letter";
+const validateName = (value: string): string | undefined => {
+  if (value === "") return "Enter a name (for example my-app)";
+  return NAME_PATTERN.test(value) ? undefined : "Use lowercase letters, digits and '-', starting with a letter";
+};
 
 const toOptions = (modules: readonly ModuleOption[]): Option<string>[] =>
   modules.map((module) => ({ value: module.id, label: module.label, description: module.description }));
@@ -70,6 +72,7 @@ const askVariables = async (context: WizardContext, node: DraftNode, onlyRequire
 };
 
 const pathValidator = (context: WizardContext, siblings: readonly string[]) => (value: string) => {
+  if (value === "") return "Enter a folder path (for example apps/api)";
   const problem = context.validatePath(value);
   if (problem !== undefined) return `Path ${problem}`;
   const clash = siblings.find(

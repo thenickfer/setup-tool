@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import { z } from "zod";
-import { buildRepository, checkTarget } from "./core/build.js";
+import { buildRepository, checkTarget, validateTarget } from "./core/build.js";
 import { SetupError } from "./core/errors.js";
 import { applyPlaceholders, buildPlaceholderValues } from "./core/placeholders.js";
 import { checkVariableValue, collectRequires, flattenPlan, planTree, validateRelativePath, type PlanNode } from "./core/plan.js";
@@ -14,7 +14,7 @@ import { findMissingExecutables, formatCommand } from "./core/run.js";
 import { planAfterMoveSteps, planBuildSteps, type BuildStep } from "./core/steps.js";
 import { treeConfigSchema, type TreeConfig } from "./schema.js";
 import { banner, createReporter, failure, header, info, plain, warning } from "./ui/output.js";
-import { CancelledError } from "./ui/prompts.js";
+import { CancelledError, text } from "./ui/prompts.js";
 import { printSteps, printSummary, printTree, review, type ReviewNode, type ReviewStep } from "./ui/review.js";
 import { runWizard, type WizardContext } from "./ui/wizard.js";
 
@@ -84,19 +84,88 @@ const checkExecutables = async (root: PlanNode): Promise<void> => {
   }
 };
 
-const collectInteractively = async (registry: Registry, target: string): Promise<TreeConfig | undefined> => {
+interface InteractiveChoice {
+  readonly dir: string;
+  readonly target: string;
+  readonly config: TreeConfig;
+}
+
+const promptTarget = async (): Promise<{ dir: string; target: string }> => {
+  const chosen = await text("Target folder", {
+    validate: (value) => (value === "" ? "Enter a target folder (for example my-app)" : validateTarget(resolve(value))),
+  });
+  return { dir: chosen, target: resolve(chosen) };
+};
+
+const resolveInteractiveTarget = async (given: string | undefined): Promise<{ dir: string; target: string }> => {
+  if (given === undefined) return promptTarget();
+  const trimmed = given.trim();
+  if (trimmed === "") {
+    warning("Target folder cannot be empty.");
+    return promptTarget();
+  }
+  const target = resolve(trimmed);
+  const problem = validateTarget(target);
+  if (problem === undefined) return { dir: trimmed, target };
+  warning(problem);
+  return promptTarget();
+};
+
+const validateSaveFile = (target: string, candidate: string, creating: boolean): string | undefined => {
+  const resolved = resolve(candidate);
+  if (creating && (resolved === target || resolved.startsWith(`${target}${sep}`))) {
+    return "Save the config file outside the target folder";
+  }
+  try {
+    if (existsSync(resolved) && statSync(resolved).isDirectory()) {
+      return "Path is a folder; enter a file path";
+    }
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+};
+
+const saveConfigWithRetry = async (initialPath: string, target: string, creating: boolean, config: TreeConfig): Promise<void> => {
+  const payload = `${JSON.stringify(config, null, 2)}\n`;
+  let current = initialPath;
+  for (;;) {
+    try {
+      await mkdir(dirname(resolve(current)), { recursive: true });
+      await writeFile(resolve(current), payload);
+      info(`Saved ${current}; reuse it with --config ${current}`);
+      return;
+    } catch (error) {
+      warning(`Could not write ${current}: ${error instanceof Error ? error.message : String(error)}`);
+      current = await text("Config file path", {
+        defaultValue: current,
+        validate: (value) => (value === "" ? "Enter a file path" : validateSaveFile(target, value, creating)),
+      });
+    }
+  }
+};
+
+const collectInteractively = async (
+  registry: Registry,
+  givenDir: string | undefined,
+): Promise<InteractiveChoice | undefined> => {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new SetupError("Interactive setup needs a terminal", ["Pass a tree with --config <file>; see the README."]);
   }
   banner(`${PRODUCT} Setup Wizard`, ["Create a new repository from modules.", "Press Ctrl+C at any time to exit."]);
+  const { dir, target } = await resolveInteractiveTarget(givenDir);
   const config = await runWizard(wizardContext(registry, basename(target)));
   const root = planTree(config, registry, basename(target));
-  const decision = await review(toReviewNode(root), await reviewSteps(root, false), `${root.name}.setup.json`);
+  const decision = await review(
+    toReviewNode(root),
+    await reviewSteps(root, false),
+    `${root.name}.setup.json`,
+    (candidate, creating) => validateSaveFile(target, candidate, creating),
+  );
   if (decision.savePath !== undefined) {
-    await writeFile(decision.savePath, `${JSON.stringify(config, null, 2)}\n`);
-    info(`Saved ${decision.savePath}; reuse it with --config ${decision.savePath}`);
+    await saveConfigWithRetry(decision.savePath, target, decision.create, config);
   }
-  return decision.create ? config : undefined;
+  return decision.create ? { dir, target, config } : undefined;
 };
 
 const printDryRun = async (root: PlanNode, target: string): Promise<void> => {
@@ -116,12 +185,27 @@ const nextSteps = (root: PlanNode) =>
       lines: node.module.nextSteps.map((line) => applyPlaceholders(line, node.placeholders, "next steps")),
     }));
 
-const create = async (dir: string, options: CreateOptions): Promise<void> => {
-  const target = resolve(dir);
+const create = async (givenDir: string | undefined, options: CreateOptions): Promise<void> => {
   const registry = await loadModules(options.modules);
-  await checkTarget(target);
-  const config = options.config === undefined ? await collectInteractively(registry, target) : await readConfig(options.config);
-  if (config === undefined) return;
+  let dir: string;
+  let target: string;
+  let config: TreeConfig;
+
+  if (options.config === undefined) {
+    const interactive = await collectInteractively(registry, givenDir);
+    if (interactive === undefined) return;
+    ({ dir, target, config } = interactive);
+  } else {
+    const trimmed = givenDir?.trim() ?? "";
+    if (trimmed === "") {
+      throw new SetupError("Target folder is required", ["Pass <dir> when using --config <file>."]);
+    }
+    dir = trimmed;
+    target = resolve(dir);
+    await checkTarget(target);
+    config = await readConfig(options.config);
+  }
+
   const root = planTree(config, registry, basename(target));
   await checkTarget(target);
   if (options.dryRun === true) {
@@ -167,8 +251,8 @@ const program = new Command(PRODUCT)
 
 program
   .command("create", { isDefault: true })
-  .description("create a repository in <dir> (interactive unless --config is given)")
-  .argument("<dir>", "target folder: missing, empty, or containing only .git")
+  .description("create a repository in [dir] (interactive unless --config is given)")
+  .argument("[dir]", "target folder: missing, empty, or containing only .git")
   .option("--config <file>", "project tree as JSON; skips the wizard")
   .option("--modules <path>", "extra module folder (repeatable)", collect, [])
   .option("--dry-run", "print files and commands, change nothing")
