@@ -257,7 +257,7 @@ WebAssembly; the native build needs AVX2, which some CPUs lack.
 Releases are automated through Release Please and GitHub Actions (see `CONTRIBUTING.md`):
 
 1. Push or squash-merge Conventional Commits into `dev`; `.github/workflows/create-dev-pr.yml` opens or updates the release PR targeting `main`.
-2. Merge the release PR into `main`; `.github/workflows/release.yml` tags the release, syncs `main` back into `dev`, and runs `npm publish --access public --provenance` via npm Trusted Publishing (OIDC).
+2. Merge the release PR into `main`; `.github/workflows/release.yml` tags the release, syncs `main` back into `dev`, runs `npm run check` and `npm run test:integration` in an isolated read-only `verify` job, and then builds and publishes with `npm publish --access public --ignore-scripts --provenance` via npm Trusted Publishing (OIDC).
 
 `prepublishOnly` runs `npm run check` and `npm run test:integration`, which
 builds `dist/` first. The package contains only `dist/` and `modules/`, and it

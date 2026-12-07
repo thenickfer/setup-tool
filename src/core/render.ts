@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { SetupError } from "./errors.js";
 import { applyPlaceholders, type PlaceholderValues } from "./placeholders.js";
 
 export interface FileEntry {
@@ -23,9 +24,23 @@ const BINARY_SNIFF_BYTES = 8000;
 const isBinary = (content: Buffer): boolean =>
   content.subarray(0, BINARY_SNIFF_BYTES).includes(0);
 
+const validateRenderedPath = (path: string): string | undefined => {
+  if (path.includes("\0")) return "must not contain null bytes";
+  if (path.includes("\\")) return "use forward slashes";
+  if (path.startsWith("/") || /^[A-Za-z]:/.test(path)) return "must be relative";
+  const segments = path.split("/");
+  if (segments.some((segment) => segment === "")) return "must not contain empty segments";
+  if (segments.some((segment) => segment === ".")) return "must not contain .";
+  if (segments.some((segment) => segment === "..")) return "must not contain ..";
+  return undefined;
+};
+
 const renderSegment = (segment: string, values: PlaceholderValues, where: string): string => {
   const rendered = applyPlaceholders(segment, values, where);
-  return rendered === GITIGNORE_TEMPLATE ? GITIGNORE : rendered;
+  const mapped = rendered === GITIGNORE_TEMPLATE ? GITIGNORE : rendered;
+  const problem = validateRenderedPath(mapped);
+  if (problem !== undefined) throw new SetupError(`Invalid rendered file path "${mapped}" in ${where}: ${problem}`);
+  return mapped;
 };
 
 const renderEntry = async (
@@ -36,6 +51,8 @@ const renderEntry = async (
   const where = relative(dirname(filesDir), file);
   const segments = relative(filesDir, file).split(sep);
   const target = segments.map((segment) => renderSegment(segment, values, where)).join("/");
+  const problem = validateRenderedPath(target);
+  if (problem !== undefined) throw new SetupError(`Invalid rendered file path "${target}" in ${where}: ${problem}`);
   const raw = await readFile(file);
   const content = isBinary(raw)
     ? raw
@@ -72,8 +89,20 @@ export const mergeGitignore = (existing: string, incoming: string): string => {
 
 const isGitignore = (target: string): boolean => target.split("/").at(-1) === GITIGNORE;
 
+const resolveSafeDestination = (nodeDir: string, target: string): string => {
+  const problem = validateRenderedPath(target);
+  if (problem !== undefined) throw new SetupError(`Invalid target file path "${target}": ${problem}`);
+  const rootDir = resolve(nodeDir);
+  const destination = resolve(rootDir, ...target.split("/"));
+  const inside = relative(rootDir, destination);
+  if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
+    throw new SetupError(`Invalid target file path "${target}": escapes target folder`);
+  }
+  return destination;
+};
+
 const writeEntry = async (entry: FileEntry, nodeDir: string, owned: Set<string>): Promise<WriteOutcome> => {
-  const destination = join(nodeDir, ...entry.target.split("/"));
+  const destination = resolveSafeDestination(nodeDir, entry.target);
   const exists = existsSync(destination);
   if (exists && isGitignore(entry.target)) {
     const merged = mergeGitignore(await readFile(destination, "utf8"), entry.content.toString("utf8"));
