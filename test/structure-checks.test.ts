@@ -28,6 +28,10 @@ describe("checkLayout", () => {
   it("reports files outside the defined places and non-kebab names", async () => {
     const root = await tempDir();
     await writeTree(root, {
+      ".github/notes.md": "",
+      ".github/workflows/release.yml": "",
+      ".github/workflows/script.sh": "",
+      ".github/workflows/Release_Prod.yml": "",
       "src/cli.ts": "",
       "src/helpers.ts": "",
       "src/core/nested/deep.ts": "",
@@ -39,6 +43,9 @@ describe("checkLayout", () => {
     });
     expect((await checkLayout(root)).sort()).toEqual(
       [
+        ".github/notes.md: .github holds only workflows/",
+        ".github/workflows/Release_Prod.yml: names must be kebab-case",
+        ".github/workflows/script.sh: only .yml files belong here",
         "random.txt: not allowed at the repository root",
         "src/helpers.ts: src holds only cli.ts, schema.ts, core/ and ui/",
         "src/core/nested: only .ts files belong here",
