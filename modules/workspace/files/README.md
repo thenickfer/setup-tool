@@ -1,5 +1,7 @@
 # __NAME__
 
+> This is an auto-generated README created by [`@thenickfer/setup-tool`](https://github.com/thenickfer/setup-tool) for LiS.
+
 A monorepo. Each project lives in its own folder and has its own README.
 
 Projects: `__PROJECTS__`

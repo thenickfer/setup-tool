@@ -1,5 +1,7 @@
 # __NAME__
 
+> This is an auto-generated README created by [`@thenickfer/setup-tool`](https://github.com/thenickfer/setup-tool) for LiS.
+
 A TypeScript package for Node.js. Tests run on TypeScript directly through
 Node's type stripping (Node 22.18 or later).
 
