@@ -42,6 +42,20 @@ describe("collectFiles", () => {
     const [entry] = await collectFiles(dir, values);
     expect(entry?.mode).toBe(0o755);
   });
+
+  it.each([
+    ["../x", /must not contain \.\./],
+    ["../../.gitignore", /must not contain \.\./],
+    ["./x", /must not contain \./],
+    ["", /must not contain empty segments|must be relative/],
+    ["/outside", /must be relative/],
+    ["..\\x", /use forward slashes/],
+  ])("rejects a rendered file path escaping or malformed via variable %j", async (unsafeValue, pattern) => {
+    const dir = await tempDir();
+    await writeTree(dir, { "sub/__VAR_TARGET__": "payload" });
+    const badValues = buildPlaceholderValues({ name: "my-app", path: "." }, new Map([["target", unsafeValue]]));
+    await expect(collectFiles(dir, badValues)).rejects.toThrow(pattern);
+  });
 });
 
 describe("mergeGitignore", () => {
@@ -91,5 +105,18 @@ describe("writeFiles", () => {
     await writeFile(join(dir, "main.py"), "generated");
     const [result] = await writeFiles([{ target: "main.py", content: Buffer.from("t"), mode: 0o644 }], dir, owned);
     expect(result?.outcome).toBe("skipped");
+  });
+
+  it("refuses to write or merge a path outside the target directory", async () => {
+    const parent = await tempDir();
+    const dir = join(parent, "target");
+    await writeTree(parent, { ".gitignore": "keep\n" });
+    await expect(
+      writeFiles([{ target: "../x", content: Buffer.from("bad"), mode: 0o644 }], dir, new Set()),
+    ).rejects.toThrow(/must not contain \.\./);
+    await expect(
+      writeFiles([{ target: "../.gitignore", content: Buffer.from("injected\n"), mode: 0o644 }], dir, new Set()),
+    ).rejects.toThrow(/must not contain \.\./);
+    expect(await readFile(join(parent, ".gitignore"), "utf8")).toBe("keep\n");
   });
 });

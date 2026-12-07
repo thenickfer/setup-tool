@@ -43,4 +43,4 @@ BREAKING CHANGE: module manifests with a release section must now specify versio
 1. Run `npm run check` locally before pushing (also enforced by `lefthook` on `git push`).
 2. Merge feature branches into `dev` using Conventional Commits (or squash-merge PRs with a Conventional Commit title).
 3. Pushing to `dev` triggers `.github/workflows/create-dev-pr.yml`, which opens or updates the release PR into `main`.
-4. Merging into `main` triggers `.github/workflows/release.yml`, which creates the GitHub Release and tags (including the floating major tag), syncs `main` back into `dev`, runs `prepublishOnly` (`npm run check && npm run test:integration`), and publishes `@thenickfer/setup-tool` to npm.
+4. Merging into `main` triggers `.github/workflows/release.yml`, which creates the GitHub Release and tags (including the floating major tag), syncs `main` back into `dev`, runs `npm run check && npm run test:integration` in an isolated read-only `verify` job, and then publishes `@thenickfer/setup-tool` to npm with `--ignore-scripts --provenance`.
