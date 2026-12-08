@@ -1,0 +1,17 @@
+name: Validate main PR source
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  validate-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure PR comes from dev
+        if: github.event.pull_request.head.ref != 'dev'
+        run: |
+          echo "Only PRs from dev can be merged into main."
+          exit 1
