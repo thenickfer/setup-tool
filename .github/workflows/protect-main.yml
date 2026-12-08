@@ -6,12 +6,14 @@ on:
       - main
     types: [opened, synchronize, reopened, edited]
 
+permissions: {}
+
 jobs:
   validate-source:
     runs-on: ubuntu-latest
     steps:
-      - name: Ensure PR comes from dev
-        if: github.event.pull_request.head.ref != 'dev'
+      - name: Ensure PR comes from this repository's dev branch
+        if: github.event.pull_request.head.ref != 'dev' || github.event.pull_request.head.repo.full_name != github.repository
         run: |
-          echo "Only PRs from dev can be merged into main."
+          echo "Only PRs from ${{ github.repository }}:dev can be merged into main."
           exit 1
