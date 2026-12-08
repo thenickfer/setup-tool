@@ -28,6 +28,7 @@ describe("checkLayout", () => {
   it("reports files outside the defined places and non-kebab names", async () => {
     const root = await tempDir();
     await writeTree(root, {
+      ".github/dependabot.yml": "",
       ".github/notes.md": "",
       ".github/workflows/release.yml": "",
       ".github/workflows/script.sh": "",
@@ -43,7 +44,7 @@ describe("checkLayout", () => {
     });
     expect((await checkLayout(root)).sort()).toEqual(
       [
-        ".github/notes.md: .github holds only workflows/",
+        ".github/notes.md: .github holds only dependabot.yml and workflows/",
         ".github/workflows/Release_Prod.yml: names must be kebab-case",
         ".github/workflows/script.sh: only .yml files belong here",
         "random.txt: not allowed at the repository root",

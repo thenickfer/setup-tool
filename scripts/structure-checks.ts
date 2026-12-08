@@ -68,8 +68,11 @@ export const checkLayout = async (root: string): Promise<string[]> => {
     if (!SRC_ENTRIES.has(entry.name)) problems.push(`src/${entry.name}: src holds only cli.ts, schema.ts, core/ and ui/`);
   }
   for (const entry of await listDir(join(root, ".github"))) {
-    if (!entry.isDirectory() || entry.name !== "workflows") {
-      problems.push(`.github/${entry.name}: .github holds only workflows/`);
+    const allowed =
+      (entry.isDirectory() && entry.name === "workflows") ||
+      (entry.isFile() && entry.name === "dependabot.yml");
+    if (!allowed) {
+      problems.push(`.github/${entry.name}: .github holds only dependabot.yml and workflows/`);
     }
   }
   for (const entry of await listDir(join(root, ".github", "workflows"))) {
