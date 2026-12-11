@@ -18,6 +18,7 @@ describe("packaging", () => {
     expect(files).toContain("dist/cli.mjs");
     expect(files).toContain("modules/workspace/files/.editorconfig");
     expect(files).toContain("modules/python/files/_gitignore");
+    expect(files).toContain("modules/go/files/Makefile");
     expect(files).toContain("modules/react-vite/files/src/App.test.__VAR_EXT__");
     expect(files.some((file) => file.startsWith("test/") || file.startsWith("src/"))).toBe(false);
 

@@ -10,6 +10,18 @@
       "message": "Go module path (for example github.com/you/__NAME__)",
       "default": "__NAME__",
       "pattern": "[A-Za-z0-9][A-Za-z0-9._~/-]*"
+    },
+    {
+      "name": "buildOs",
+      "message": "Go build target OS (for example linux, darwin or windows; host uses this machine)",
+      "default": "host",
+      "pattern": "[a-z][a-z0-9]*"
+    },
+    {
+      "name": "buildArch",
+      "message": "Go build target architecture (for example amd64 or arm64; host uses this machine)",
+      "default": "host",
+      "pattern": "[a-z0-9]+"
     }
   ],
   "generate": [
@@ -28,7 +40,7 @@
     },
     "makeEachMember": {
       "test": ["go test ./__DIR__/..."],
-      "build": ["go build ./__DIR__/..."]
+      "build": ["$(MAKE) -C __DIR__ build"]
     }
   },
   "release": {

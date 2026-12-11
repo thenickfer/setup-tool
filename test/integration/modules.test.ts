@@ -87,3 +87,42 @@ describe("nested monorepo", () => {
     run("make", ["build"], target);
   });
 });
+
+const expectGoBinary = (project: string, name: string, os: string, arch: string): void => {
+  const file = join(project, "bin", `${name}-${os}-${arch}${os === "windows" ? ".exe" : ""}`);
+  expect(existsSync(file), file).toBe(true);
+  const details = run("go", ["version", "-m", file], project);
+  expect(details).toContain(`GOOS=${os}`);
+  expect(details).toContain(`GOARCH=${arch}`);
+  expect(details).toContain("CGO_ENABLED=0");
+};
+
+describe("Go build targets", () => {
+  it("defaults to the host and builds when a different target is requested", async () => {
+    const target = await generate("native-cli", { module: "go" });
+    const hostOs = run("go", ["env", "GOHOSTOS"], target).trim();
+    const hostArch = run("go", ["env", "GOHOSTARCH"], target).trim();
+    run("make", ["build", "CGO_ENABLED=0"], target);
+    expectGoBinary(target, "native-cli", hostOs, hostArch);
+    run("make", ["build", "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"], target);
+    expectGoBinary(target, "native-cli", "windows", "amd64");
+  });
+
+  it("keeps member defaults and permits a target override from the workspace", async () => {
+    const target = await generate("go-targets", {
+      module: "workspace",
+      children: [
+        { path: "apps/first", module: "go", variables: { buildOs: "windows", buildArch: "amd64" } },
+        { path: "apps/second", module: "go", variables: { buildOs: "linux", buildArch: "arm64" } },
+      ],
+    });
+    const first = join(target, "apps", "first");
+    const second = join(target, "apps", "second");
+    run("make", ["build", "CGO_ENABLED=0"], target);
+    expectGoBinary(first, "first", "windows", "amd64");
+    expectGoBinary(second, "second", "linux", "arm64");
+    run("make", ["build", "GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0"], target);
+    expectGoBinary(first, "first", "linux", "amd64");
+    expectGoBinary(second, "second", "linux", "amd64");
+  });
+});
